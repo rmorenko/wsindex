@@ -25,23 +25,23 @@ async def worker(
 ) -> None:
     while True:
         job_id = await queue.get()
+        if job_id is SHUTDOWN:
+            print(f"{name}: stopped")
+            queue.task_done()
+            return
+        print(f"{name}: got {job_id}")
         try:
-            if job_id is SHUTDOWN:
-                print(f"{name}: stopped")
-                return
-            print(f"{name}: got {job_id}")
-            try:
-                await process()
-            except JobFailed as exc:
-                results[job_id] = (name, f"failed: {exc}")
-                print(f"{name}: failed {job_id}")
-            except asyncio.CancelledError:
-                results[job_id] = (name, "cancelled")
-                print(f"{name}: cancelled on {job_id}")
-                raise
-            else:
-                results[job_id] = (name, "done")
-                print(f"{name}: done {job_id}")
+            await process()
+        except JobFailed as exc:
+            results[job_id] = (name, "failed")
+            print(f"{name}: failed {job_id} {exc}")
+        except asyncio.CancelledError:
+            results[job_id] = (name, "cancelled")
+            print(f"{name}: cancelled on {job_id}")
+            raise
+        else:
+            results[job_id] = (name, "done")
+            print(f"{name}: done {job_id}")
         finally:
             queue.task_done()
 
@@ -57,12 +57,13 @@ async def main() -> None:
         await queue.put(job_id)
         print(f"Submitted: {job_id}")
 
+    
     print("Awaiting for work to be done")
     await queue.join()
 
     for _ in workers:
         await queue.put(SHUTDOWN)
-    await asyncio.gather(*workers)
+    await queue.join()
 
     print(f"Queue empty: {queue.empty()}, all jobs completed: {len(results) == JOBS}")
     for job_id, (name, status) in results.items():
