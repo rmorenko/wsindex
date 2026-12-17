@@ -62,19 +62,12 @@ Implement an asynchronous HTTP request executor with automatic retries.
 ### Requirements
 
 1.  Implement an asynchronous function `request_with_retry()`.
-
 2.  Simulate an API that randomly fails.
-
 3.  Retry failed requests up to five times.
-
 4.  Use exponential backoff:
-
     `delay(n) = base * 2**n`
-
 5.  Add random jitter to prevent synchronized retries.
-
 6.  Support a maximum overall execution time.
-
 7.  Do not retry permanent errors.
 
 ### Additional challenges
